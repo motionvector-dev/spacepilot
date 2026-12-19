@@ -1,0 +1,25 @@
+schema: 1
+id: vllm
+name: vLLM
+summary: High-throughput PagedAttention OpenAI-compatible serving engine for CUDA GPUs.
+homepage: https://github.com/vllm-project/vllm
+serves: [text, vision]
+backends: [cuda]
+license: Apache-2.0
+
+install:
+  method: pip
+  package: vllm
+  isolated: true
+  checked: "2026-12-20"
+python_requires: ">=3.9"
+
+verify:
+  import: vllm
+
+runs: []
+notes: >
+  Datacenter CUDA serving engine for the SpacePilot vLLM vs SGLang L40S sweep
+  wedge. Install isolated (`isolated: true`) to avoid torch/CUDA wheel conflicts
+  with local interpreters. Pin the exact version in the sweep receipt when run.
+  No flown datacenter measurements exist in the corpus yet.
