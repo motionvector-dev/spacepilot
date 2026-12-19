@@ -4,12 +4,15 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import re
 import time
+import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from spacepilot import __version__
 from spacepilot.paths import user_data_dir
 
 logger = logging.getLogger(__name__)
@@ -17,6 +20,7 @@ logger = logging.getLogger(__name__)
 VANTAGE_INSTANCES_URL = "https://instances.vantage.sh/instances.json"
 SPOT_ADVISOR_URL = "https://spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json"
 CACHE_TTL_SECONDS = 3600  # 1 hour local disk cache
+_SAFE_REGION_RE = re.compile(r"^[a-z0-9-]+$")
 
 INTERRUPTION_RATES = {
     0: "<5%",
@@ -44,6 +48,15 @@ class SpotAdvisorQuote:
     region: str
 
 
+def _open_https_request(url: str, headers: Dict[str, str], timeout: int):
+    """Open an HTTPS URL after validating its scheme (guards against B310)."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https":
+        raise ValueError(f"Refusing non-HTTPS URL scheme: {parsed.scheme!r}")
+    req = urllib.request.Request(url, headers=headers)
+    return urllib.request.urlopen(req, timeout=timeout)  # nosec B310
+
+
 def _cache_path(filename: str) -> Path:
     cache_dir = user_data_dir() / "cache" / "spot_advisor"
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -63,20 +76,17 @@ def fetch_vantage_data(
                 on_progress("Loading cached EC2 instance catalog...")
             try:
                 return json.loads(cache_file.read_text(encoding="utf-8"))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to read vantage cache: %s", exc)
 
     if on_progress:
         on_progress("Downloading AWS EC2 hardware specs & pricing from Vantage (compressed)...")
 
-    req = urllib.request.Request(
-        VANTAGE_INSTANCES_URL,
-        headers={
-            "User-Agent": "Mozilla/5.0 (compatible; SpacePilot/2.9.0)",
-            "Accept-Encoding": "gzip",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    headers = {
+        "User-Agent": f"Mozilla/5.0 (compatible; SpacePilot/{__version__})",
+        "Accept-Encoding": "gzip",
+    }
+    with _open_https_request(VANTAGE_INSTANCES_URL, headers=headers, timeout=timeout) as resp:
         content_encoding = resp.info().get("Content-Encoding", "").lower()
         raw_bytes = resp.read()
         if "gzip" in content_encoding:
@@ -96,6 +106,8 @@ def fetch_spot_advisor_data(
     on_progress: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
     """Fetch AWS Spot Bid Advisor interruption rates and savings percentages."""
+    if not _SAFE_REGION_RE.match(region):
+        raise ValueError(f"Invalid AWS region format: {region!r}")
     cache_file = _cache_path(f"spot_advisor_{region}.json")
     if cache_file.exists():
         age = time.time() - cache_file.stat().st_mtime
@@ -104,17 +116,14 @@ def fetch_spot_advisor_data(
                 on_progress(f"Loading cached AWS Spot Advisor data ({region})...")
             try:
                 return json.loads(cache_file.read_text(encoding="utf-8"))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to read spot advisor cache: %s", exc)
 
     if on_progress:
         on_progress(f"Fetching live AWS Spot interruption rates for {region}...")
 
-    req = urllib.request.Request(
-        SPOT_ADVISOR_URL,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; SpacePilot/2.9.0)"},
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    headers = {"User-Agent": f"Mozilla/5.0 (compatible; SpacePilot/{__version__})"}
+    with _open_https_request(SPOT_ADVISOR_URL, headers=headers, timeout=timeout) as resp:
         raw_text = resp.read().decode("utf-8")
         data = json.loads(raw_text)
         parsed = data.get("spot_advisor", {}).get(region, {}).get("Linux", {})

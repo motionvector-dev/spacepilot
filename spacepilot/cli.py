@@ -372,6 +372,9 @@ def cmd_status(args: argparse.Namespace, cfg: Dict[str, Any]) -> int:
     return 0
 
 
+from spacepilot.services.user_preferences import get_default_gpu, set_default_gpu
+
+
 def _refuse_legacy_aws(verb: str) -> int:
     """The retired single-box AWS path refuses instead of half-working.
 
@@ -396,7 +399,6 @@ def cmd_launch(args: argparse.Namespace, cfg: Dict[str, Any]) -> int:
     from spacepilot.model_registry import registry
     from spacepilot.services.gpu_recommender import recommend_gpus
     from spacepilot.services.aws_fleet_launcher import request_spot_instance
-    from spacepilot.services.user_preferences import get_default_gpu, set_default_gpu
 
     if not getattr(args, "dry_run", False):
         print("  Live launch is gated until a dock budget and worker deployment exist.")
@@ -2712,6 +2714,8 @@ def build_parser() -> argparse.ArgumentParser:
     launch_p.add_argument("--gpu", type=str, default=None, help="Explicit AWS GPU instance type (e.g. g6e.4xlarge)")
     launch_p.add_argument("--on-demand", action="store_true", help="Launch on-demand instance instead of spot")
     launch_p.add_argument("--dry-run", action="store_true", help="Simulate provisioning without requesting AWS EC2 resources")
+    launch_p.add_argument("-y", "--yes", action="store_true", help="Accept recommended defaults without interactive prompts")
+
     # spot
     spot_p = subparsers.add_parser("spot", help="Query live AWS GPU spot pricing and interruption frequency")
     spot_p.add_argument("--gpu", type=str, default=None, help="Filter by GPU type (e.g. L40S, A10G, L4, A100)")
