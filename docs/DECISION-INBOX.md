@@ -77,22 +77,16 @@ lives now. This file restarts empty except for the entry below.
 
 ### Which buyer leads: the developer's local lane, or the team that needs inference owned?
 
-- **Raised 2026-10-02.** Two framings came out of one day's work. The
-  positioning scan recommended *the local lane for your coding agent*:
-  developers on big Macs, MLX and llama.cpp, a savings ledger, free with a
-  possible $5/month tier. Saurabh's session summary proposes *autonomous
-  model-to-production infrastructure*: startups that need someone to own
-  inference, vLLM/SGLang on cloud GPUs, open core plus inference engineering
-  as a service. Both are written up in
-  `docs/gtm/model-to-production-thesis.md`.
-- **What they share.** Registry, fit verdict, measured-not-quoted numbers,
-  receipts, MCP tools. That core gets built either way.
-- **Where they split.** What comes next. The local lane needs a ledger and a
-  one-command install. Model to production needs vLLM and SGLang runtime
-  entries, a serving load generator, and datacenter-GPU measurements, none of
-  which exist. On the current AWS quota that means one L40S
-  (`AGENTS.md`, "Money and hardware").
-- **What waits on this.** `docs/design/VISION.md`, the README, and the
-  "From model to production" line on spacepilot.dev.
-- **Close when**: Saurabh names the lead buyer, or sequences them (one now,
-  the other after a named milestone).
+- **Closed 2026-12-20 — sequenced.** Two lanes, one core:
+  - **Distribution (free, OSS forever):** the solo developer's local CLI
+    (`probe`, `models`, `spot`, `run`, MCP server) earns trust, stars, and
+    PyPI/uv installs with zero friction and honest `[metal]`/`[heuristic]`
+    verdicts.
+  - **Revenue (commercial control plane, $10k MRR target):** teams deploying
+    open-weight models who need inference owned — shared fleet receipts, CI
+    SLO/regression gates, dollar-budget caps, and managed optimization pilots
+    bridging to SpacePilot Cloud ($99–$499/mo self-serve tiers).
+- **Immediate next work.** vLLM and SGLang runtime registry entries, serving
+  load generator / knob sweep on L40S (`docs/TECH_SPEC_VLLM_SGLANG_SWEEP.md`),
+  and one reproducible receipt (including OOM boundaries) published within 24h
+  of a major model drop.
